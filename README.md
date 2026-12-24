@@ -106,17 +106,35 @@ I tested four changes to the first U-Net, one at a time, on the validation area.
 
 ![U-Net detections vs catalog, Site01](<figures/Site 01 - UNet vs Catalog.png>)
 
-### Small craters (in progress)
+### Small craters
 The catalog is only complete above about 1-2 km, but much smaller craters can still stop a landing. To train on those, 775 craters on Site01, about 50 to 780 m wide, were labeled. A geometric search found round dips, then Claude (an AI) reviewed the 890 clearest by eye and marked 105 as unsure. Unsure dips are ignored in training and scoring.
 
-The networks practice on the west side of Site01 and are scored on the east half. Because the labels are AI-reviewed, that score will measure agreement with those labels, not with independent ground truth.
+Two of the networks then practiced on the west side of Site01 (0-6.25 km). The next strip (6.25-8 km) set the score cutoff, and the east half (8-16 km) was used only for scoring:
+
+| East half of Site01, craters 80-700 m | Recall (of 348 labeled craters) | Precision |
+|---|---|---|
+| Before small-crater practice | 53.4% | 71.2% |
+| After | 87.4% | 85.9% |
+
+| Crater width | Recall before | Recall after |
+|---|---|---|
+| 80-120 m | 66% | 66% |
+| 120-200 m | 52% | 95% |
+| 200-350 m | 62% | 92% |
+| 350-700 m | 79% | 97% |
+
+These numbers measure agreement with AI-reviewed labels, not independent ground truth, and craters the geometric search missed aren't counted. Of the 543 detections in the test half, 188 matched "unsure" dips and were left out of the precision score.
+
+![Small-crater detections before and after](<figures/Site 01 - Small Crater Detections.png>)
 
 ![Small-crater labels, Site01](<figures/Site 01 - Small Crater Labels.png>)
 
 ## Limitations
 - Boulders and other hazards under roughly 50 m don't show up in 5 m data.
+- Craters under about 80 m haven't been scored, and a third of those between 80 and 120 m are missed.
+- Small-crater detection has only been tested on one half of one site, against AI-reviewed labels.
 - The landing site is still picked from slope alone. Detected craters aren't part of it yet.
-- The crater detector misses about 60% of catalog craters between 1 and 2 km.
+- The crater detector misses about 60% of catalog craters between 1 and 2 km on the 20 m map.
 - There's no sunlight or Earth line-of-sight analysis.
 - Map edges are excluded.
 
@@ -178,7 +196,7 @@ Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
 ```
 
 ## Roadmap
-- Finish and score the small-crater detector
+- Check a sample of the small-crater labels by hand
 - Combined hazard map using both slope and detected craters
 - Report the landing site in lunar latitude and longitude instead of
   tile coordinates

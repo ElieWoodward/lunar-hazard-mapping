@@ -19,6 +19,9 @@ TILE = 256
 # Final detector: three networks averaged. Chosen on the validation area, never on the test area.
 MODELS = ["models/unet_best.pt", "models/3_zoomed_out_maps.pt", "models/4_balanced_loss.pt"]
 CUTOFF = 0.17            # keep rings scoring above this
+# Small craters (80-700 m) on 5 m maps, for detect_small(). Trained by small_craters.py.
+SMALL_MODELS = ["models/small_a.pt", "models/small_b.pt"]
+SMALL_CUTOFF = 0.42
 RADII_PX = np.geomspace(20, 40, 7)[:-1]  # ring sizes tried at each map scale
 
 

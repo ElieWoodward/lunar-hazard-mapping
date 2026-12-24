@@ -1,3 +1,9 @@
 data/
-models/
 __pycache__/
+# keep only the trained networks the final detector uses
+models/*
+!models/unet_best.pt
+!models/3_zoomed_out_maps.pt
+!models/4_balanced_loss.pt
+!models/small_a.pt
+!models/small_b.pt
