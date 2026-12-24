@@ -1,0 +1,10 @@
+check,simulator,nasa_plan,difference_pct
+Height at 2:56 (ft),44777.0,44934.0,-0.3
+Speed at 2:56 (ft/s),4011.0,4000.0,0.3
+Height at 4:18 (ft),38667.0,39201.0,-1.4
+Speed at 4:18 (ft/s),3086.0,3065.0,0.7
+Throttle down (s),387.0,384.0,0.7
+High gate (s),512.0,506.0,1.1
+Distance flown (nautical miles),260.0,260.0,0.2
+Total delta-v (ft/s),6762.0,6827.0,-0.9
+Fuel used (lb),16709.0,16960.9,-1.5

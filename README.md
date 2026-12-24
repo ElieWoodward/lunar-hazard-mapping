@@ -150,7 +150,33 @@ The weights are a judgment call, so the score is for comparing sites and isn't a
 
 ![Hazard map and top landing sites](<figures/Site 01 - Hazard Map.png>)
 
+### Powered descent simulation
+`descent_sim.py` flies a lander from 15 km up in lunar orbit down to a chosen site. It treats the lander as a point moving in a vertical plane around a round Moon, with gravity, thrust and fuel burn stepped forward in time using RK4.
+
+I checked it by flying the Apollo 11 lunar module and comparing with NASA's flight plan:
+
+| Check | Simulator | NASA plan | Difference |
+|---|---|---|---|
+| Height at 2:56 | 44,777 ft | 44,934 ft | -0.3% |
+| Speed at 2:56 | 4,011 ft/s | 4,000 ft/s | +0.3% |
+| Height at 4:18 | 38,667 ft | 39,201 ft | -1.4% |
+| Speed at 4:18 | 3,086 ft/s | 3,065 ft/s | +0.7% |
+| Throttle down | 387 s | 384 s | +0.7% |
+| High gate | 512 s | 506 s | +1.1% |
+| Distance flown | 260 nmi | 260 nmi | +0.2% |
+| Total delta-v | 6,762 ft/s | 6,827 ft/s | -0.9% |
+| Fuel used | 16,709 lb | 16,961 lb | -1.5% |
+
+The starting orbit, engine data, and the height and speed targets at the two "gates" are NASA's numbers. The times, path between gates, distance, and fuel are the simulator's own results. On the real flight, throttle down came at 386 s.
+
+Other checks: a circular orbit with the engine off stays at the same height for a full lap, the fuel used agrees with the rocket equation within 0.1%, and changing the time step from 1 s to 0.1 s changes RK4's fuel use by less than 1 kg.
+
+At landing site 1, the Apollo lander touches down after 11:51 at 0.9 m/s with 583 kg of fuel left, enough to hover for about 139 s. Checked against NASA's elevation map, none of 72 possible arrival directions hits terrain.
+
+![Descent to site 1](<figures/Descent to Site 1.png>)
+
 ## Limitations
+- The descent simulation is a perfect flight: no navigation errors, sensor noise, or steering delays, and all the fuel counts as usable. A real mission would need more margin.
 - Boulders and other hazards under roughly 50 m don't show up in 5 m data.
 - Craters under about 80 m haven't been scored, and a third of those between 80 and 120 m are missed.
 - Small-crater detection has only been tested on one half of one site, against AI-reviewed labels.
@@ -180,6 +206,12 @@ Barker, M. K., et al. (2021). Improved LOLA elevation maps for south pole landin
 Robbins, S. J. (2019). A new global database of lunar impact craters (>1–2 km): 1. Crater locations and sizes, comparisons with published
 databases, and global analysis. Journal of Geophysical Research:
 Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
+
+Apollo 11 data for the descent check:
+- Flight plan: Bennett, F. V. (1972). Apollo Experience Report: Mission Planning for Lunar Module Descent and Ascent. NASA TN D-6846.
+- Lander mass: NASA SP-4029, Apollo by the Numbers, Selected Mission Weights.
+- Engine thrust and efficiency: Apollo 14 Mission Report, Supplement 5, Descent Propulsion System Final Flight Evaluation.
+- Actual throttle-down time: Apollo 11 Mission Report, NASA SP-238.
 
 ## How to run
 1. Install Python 3 and the required packages:
@@ -218,10 +250,15 @@ Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
 ```
    python hazard_map.py
 ```
+9. Fly the descent to a landing site (no GPU needed). Use `--site 2` and so on for the others:
+```
+   python descent_sim.py
+```
 
 ## Roadmap
 - Check a sample of the small-crater labels by hand
-- Powered descent simulation from lunar orbit to the selected site
+- Fly a Starship-type lander in the descent simulation, with its unknown numbers labeled as guesses
+- Test landings with navigation and engine errors added
 - Script to download the required data automatically
 
 ## Use of AI
