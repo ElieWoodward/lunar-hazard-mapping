@@ -17,3 +17,11 @@ Update 7: The current manual crater detection system is officially done, and its
 Update 8: Just installed PyTorch, a machine learning platform that will let me create my machine learning platform, and we worked on some basics. Using arrays of numbers, or tensors,you can perform functions to find slope and y-intercept using a table of numbers for example. We only went very basic with it, but will work on our first convolution tomorrow, an operation that lets a network scan an image for patterns.
 
 Update 9: Did first work with PyTorch tonight, and worked on a fake crater program, that used a numpy random number generator to generate fake craters and then tested the program against them, and changed different variables to see how it would affect run time and loss.
+
+(Entries from here on are written by Claude unless they say otherwise. Elie runs the training and makes the calls.)
+
+Update 10: Trained the first U-Net on real Moon data, using 10,427 tiles from NASA's 20 m map. It found 50.0% of 1,019 craters in an area it never trained on, against 24.9% for the classical detector, but with more false alarms. Also fixed a bug in projection.py that used sin where the formula needs tan. It barely matters near the pole, but it would have put craters about 1.2 km off at the edge of the big map. (12/24/26)
+
+Update 11: Elie asked if there was a better way to improve the model than one extra round, so four experiments ran overnight. Slope and relief inputs didn't help. A bigger network and zoomed-out maps helped a little. The balanced loss looked like a failure by its one summary score, but it turned out to be the most careful model. Averaging three networks gave 49.8% found with 74.3% of detections matching the catalog. The old conclusion that the classical detector can't see craters over 2 km was wrong. Site01 was too small to show it. (12/24/26)
+
+Update 12: Elie noticed the detector was skipping small craters that are easy to see. The catalog doesn't have any that small, so the network never got to practice on them. Labeled 775 on Site01 with a geometric search plus a review by eye. The first circles were too small, so they were refit to the crater rims. Training on the west side and scoring on the east half is next. (12/24/26)

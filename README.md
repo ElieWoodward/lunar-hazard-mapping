@@ -2,7 +2,7 @@
 
 Finds safe landing sites at the lunar south pole using NASA elevation data.
 
-![Best landing spot:Zone 01](figures/figures/Site 01 - Best Landing Spot.png)
+![Best landing spot, Site01](<figures/Site 01 - Best Landing Spot.png>)
 
 ## What it does:
 Landers, such as those SpaceX is building(Starships), need a large flat area, under 10 degrees, to land on. What the code I've written so far does, is it calculates the slope of the surrounding ground, finds where a landing zone fits, based on pixels being dubbed as "safe" or "unsafe", and then picks a pixel that is the furthest from all hazards, or "unsafe" pixels, making it the largest "safe" landing area on the map. 
@@ -39,7 +39,7 @@ Landable area shrinks faster as the zone grows. About 42% of the landable area s
 ### Best landing site
 Using slope alone, the safest point is 10.085 km across and 2.940 km down from the top-left corner of the tile, in the upper flat region of the map. The nearest slope steeper than 10° is about 267 m away.
 
-![Best landing spot:Zone 01](figures/figures/Site 01 - Best Landing Spot.png)
+![Best landing spot, Site01](<figures/Site 01 - Best Landing Spot.png>)
 
 ### Crater detection (classical baseline)
 The detector finds craters as local depressions in the elevation map.
@@ -70,15 +70,55 @@ Changing the threshold moved recall by one crater, so the threshold is
 not the limiting factor. For 9 of the 13 missed craters, no detection
 was anywhere near the center. For the other 4, the only nearby
 detections were small craters 30 to 100 m wide sitting inside the larger
-crater. The method does not detect craters wider than about 2 km,
-especially old, degraded ones. Many detections are sub-kilometer
+crater. On this one site it looked like the method fails above about 2 km, but
+that was a small-sample effect: on a much larger area it finds about 25%
+of craters at every size (see the next section). Many detections are sub-kilometer
 craters that the catalog does not include, so precision can't be
 measured against the catalog and needs hand-labeled data.
 
-![Detected vs catalog craters](figures/"Site 01 - Detected (cyan) vs Catalog (red)")
+![Classical detections vs catalog craters](<figures/Site 01 - Detected (cyan) vs Catalog (red).png>)
+
+### Crater detection (machine learning)
+A U-Net (a neural network that labels an image pixel by pixel) learned to mark crater rims on NASA's 20 m/pixel south pole map, using rims drawn from the Robbins catalog as the answer key. A second step slides rings of different sizes over the rim map and keeps the ones that fit.
+
+Training used 10,000+ tiles. Longitudes 0-60° were kept for the final test and 60-90° for choosing settings, and tiles touching Site01 were left out too.
+
+Both detectors were scored on the same test area with the same strict matching rule as above:
+
+| Detector | Recall (of 1,019 catalog craters) | Precision |
+|---|---|---|
+| Classical | 24.9% | 72.2% |
+| First U-Net | 50.0% | 60.9% |
+| Three U-Nets averaged (final) | 49.8% | 74.3% |
+
+Precision here is the share of detections 1 km or wider that match a catalog crater. The catalog misses some real craters, so true precision may be higher. Moving the detections to random positions drops recall to about 2%, so the matches aren't chance.
+
+| Crater width | Classical recall | Final U-Net recall |
+|---|---|---|
+| 1-2 km | 25.1% | 39.9% |
+| 2-3 km | 25.8% | 54.9% |
+| 3-5 km | 22.5% | 69.0% |
+| 5-12 km | 25.0% | 82.7% |
+
+On Site01 the final detector found 9 of the 18 catalog craters, against 5 for the classical one.
+
+I tested four changes to the first U-Net, one at a time, on the validation area. Adding slope and relief inputs didn't help. A bigger network and zoomed-out training maps each helped a little. A more balanced loss gave far fewer false detections, and averaging it with two of the other networks worked best.
+
+![U-Net detections vs catalog, Site01](<figures/Site 01 - UNet vs Catalog.png>)
+
+### Small craters (in progress)
+The catalog is only complete above about 1-2 km, but much smaller craters can still stop a landing. To train on those, 775 craters on Site01, about 50 to 780 m wide, were labeled. A geometric search found round dips, then Claude (an AI) reviewed the 890 clearest by eye and marked 105 as unsure. Unsure dips are ignored in training and scoring.
+
+The networks practice on the west side of Site01 and are scored on the east half. Because the labels are AI-reviewed, that score will measure agreement with those labels, not with independent ground truth.
+
+![Small-crater labels, Site01](<figures/Site 01 - Small Crater Labels.png>)
 
 ## Limitations
-There are a few key things this program can't do yet, which it hopefully will be able to soon, it misses boulders at 5m resolutions and small craters, which will be fixed by a crater detection system. There isn't any sunlight or Earth line-of-sight analysis, and edges are also excluded. All of those should be addressed by the final product
+- Boulders and other hazards under roughly 50 m don't show up in 5 m data.
+- The landing site is still picked from slope alone. Detected craters aren't part of it yet.
+- The crater detector misses about 60% of catalog craters between 1 and 2 km.
+- There's no sunlight or Earth line-of-sight analysis.
+- Map edges are excluded.
 
 ## Data
 Elevation and slope maps come from NASA Goddard's Planetary Geodesy
@@ -91,12 +131,15 @@ Files used (Site01: Connecting ridge):
 - `Site01_final_adj_5mpp_slp.tif` - slope (degrees), used to validate my slope calculation
 - `lunar_crater_database_robbins_2018.csv`
 
-Both .tif's are 5 m/pixel GeoTIFFs in south polar stereographic coordinates, derived from Lunar Orbiter Laser Altimeter (LOLA) data aboard NASA's Lunar Reconnaissance Orbiter.
+Training map for the U-Net, from PGDA "A New View of the Lunar South Pole from LOLA" (https://pgda.gsfc.nasa.gov/products/90):
+- `LDEM_80S_20MPP_ADJ.tiff` - surface elevation at 20 m/pixel, 80°S to the pole (2.7 GB)
+
+Both Site01 .tif's are 5 m/pixel GeoTIFFs in south polar stereographic coordinates, derived from Lunar Orbiter Laser Altimeter (LOLA) data aboard NASA's Lunar Reconnaissance Orbiter.
 
 Citation:
 Barker, M. K., et al. (2021). Improved LOLA elevation maps for south pole landing sites: Error estimates and their impact on illumination conditions. Planetary and Space Science, 203, 105119. https://doi.org/10.1016/j.pss.2020.105119
-Robbins, S. J. (2019). A new global database of lunar impact craters
->1–2 km: 1. Crater locations and sizes, comparisons with published
+
+Robbins, S. J. (2019). A new global database of lunar impact craters (>1–2 km): 1. Crater locations and sizes, comparisons with published
 databases, and global analysis. Journal of Geophysical Research:
 Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
 
@@ -112,18 +155,37 @@ Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
    python find_landing_site.py
 ```
    This prints the safe-area percentages and the best landing site, and opens a map of distance to the nearest hazard.
-4. Run the crater detector:
+4. Run the classical crater detector:
+```
+   python crater_detect.py
+```
    This prints a threshold sweep, recall against the catalog, and the
    reason for each missed crater, saves `detected_craters.csv`, and shows
    detections over the slope map.
+5. Train the U-Nets. This needs an NVIDIA GPU and PyTorch installed with CUDA (pytorch.org/get-started/locally). On an RTX 3060, training took about 15 minutes for the first network and 2 hours for the experiments:
+```
+   python prepare_tiles.py
+   python train_unet.py
+   python overnight.py
+```
+6. Score the final detector against the classical one:
+```
+   python evaluate_ml.py
+```
+7. Teach the networks small craters:
+```
+   python small_craters.py
+```
+
 ## Roadmap
-- Machine learning crater detector (U-Net), trained on NASA's 20 m/px
-  south pole map with the Robbins catalog as labels, and compared
-  against the classical baseline
+- Finish and score the small-crater detector
 - Combined hazard map using both slope and detected craters
 - Report the landing site in lunar latitude and longitude instead of
   tile coordinates
 - Powered descent simulation from lunar orbit to the selected site
 - Script to download the required data automatically
+
 ## Use of AI
-I am using lots of AI for this project, Claude mainly. I am a very interested person, who wants to know all about this subject, and yet currently has very little knowledge. I am a fast and capable learner, and am at the very least taking notes on and understanding the code Claude writes for me as we go through the development process. I go through it line by line, with Claude's explanation if necessary, fully understanding what each line does, and why it's there. I am also doing most of the mathematical calculations by hand, even though Claude just could, because I'm in Calculus II, and want to use what I've learned.
+I am using lots of AI for this project, Claude mainly. I am a very interested person, who wants to know all about this subject, and yet currently has very little knowledge. I am a fast and capable learner, and am at the very least taking notes on and understanding the code Claude writes for me as we go through the development process. For the terrain, landing site, and classical detector work, I went through it line by line, with Claude's explanation if necessary, understanding what each line does, and why it's there. I also did most of the math for those parts by hand, even though Claude just could, because I'm in Calculus II, and want to use what I've learned.
+
+The machine learning phase works differently. Claude writes the code and runs the tests, I run the training on my GPU, and I decide what to try next. Claude also reviewed the small-crater labels, and helps write this README and the dev log.
