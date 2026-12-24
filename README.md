@@ -36,7 +36,7 @@ Under 10° slope (single pixel): 36.37% of the site.
 
 Landable area shrinks faster as the zone grows. About 42% of the landable area survives going from 50 m to 100 m, 19% from 100 m to 200 m, and only 2% from 200 m to 400 m. The largest flat patches at this site are a few hundred meters across.
 
-### Best landing site
+### Best landing site by slope alone
 Using slope alone, the safest point is 10.085 km across and 2.940 km down from the top-left corner of the tile, in the upper flat region of the map. The nearest slope steeper than 10° is about 267 m away.
 
 ![Best landing spot, Site01](<figures/Site 01 - Best Landing Spot.png>)
@@ -129,13 +129,33 @@ These numbers measure agreement with AI-reviewed labels, not independent ground 
 
 ![Small-crater labels, Site01](<figures/Site 01 - Small Crater Labels.png>)
 
+### Hazard map and landing sites
+`hazard_map.py` combines slope with 1,153 detected craters, then scores every place a 100 m wide landing zone fits.
+
+Nothing can land on slopes of 10° or more, or anywhere in a steep crater under 1 km wide (average wall over 10°). Wider steep craters are allowed where the floor is flat enough, but they add risk.
+
+The risk score runs from 0 (best) to 100: ground slope (up to 40), distance to blocked ground (30), craters in the zone (20), and bumpiness (10). Under 25 is Low and 25 to 50 is Medium.
+
+| Site | Risk | Latitude | Longitude (east) | Average slope | Distance to blocked ground |
+|---|---|---|---|---|---|
+| 1 | 8.4 (Low) | -89.6293° | 232.628° | 1.3° | 225 m |
+| 2 | 12.7 (Low) | -89.5661° | 244.677° | 2.0° | 200 m |
+| 3 | 12.9 (Low) | -89.5496° | 240.756° | 1.3° | 170 m |
+| 4 | 13.3 (Low) | -89.4668° | 202.214° | 1.7° | 185 m |
+| 5 | 14.3 (Low) | -89.6159° | 243.550° | 2.0° | 189 m |
+
+Site 1 is about 120 m from the slope-only pick, which scores 22.8. The safest spot inside a big steep crater scores 39.3 (Medium). A 100 m zone fits on 5.84% of the map.
+
+The weights are a judgment call, so the score is for comparing sites and isn't a chance of failure. Site 1 still came first in all 200 tests where each weight was randomly changed by up to double or half.
+
+![Hazard map and top landing sites](<figures/Site 01 - Hazard Map.png>)
+
 ## Limitations
 - Boulders and other hazards under roughly 50 m don't show up in 5 m data.
 - Craters under about 80 m haven't been scored, and a third of those between 80 and 120 m are missed.
 - Small-crater detection has only been tested on one half of one site, against AI-reviewed labels.
-- The landing site is still picked from slope alone. Detected craters aren't part of it yet.
+- The risk score doesn't include sunlight, boulders, or radio contact with Earth.
 - The crater detector misses about 60% of catalog craters between 1 and 2 km on the 20 m map.
-- There's no sunlight or Earth line-of-sight analysis.
 - Map edges are excluded.
 
 ## Data
@@ -194,12 +214,13 @@ Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
 ```
    python small_craters.py
 ```
+8. Build the hazard map and rank landing sites. The first run finds all the craters, which needs the GPU:
+```
+   python hazard_map.py
+```
 
 ## Roadmap
 - Check a sample of the small-crater labels by hand
-- Combined hazard map using both slope and detected craters
-- Report the landing site in lunar latitude and longitude instead of
-  tile coordinates
 - Powered descent simulation from lunar orbit to the selected site
 - Script to download the required data automatically
 
