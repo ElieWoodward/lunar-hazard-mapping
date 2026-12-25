@@ -2,6 +2,8 @@
 
 Finds safe landing sites at the lunar south pole using NASA elevation data.
 
+**[Open the 3D viewer](https://eliewoodward.github.io/lunar-hazard-mapping/)** to explore 26 landing areas and watch simulated descents in your browser.
+
 ![Best landing spot, Site01](<figures/Site 01 - Best Landing Spot.png>)
 
 ## What it does:
