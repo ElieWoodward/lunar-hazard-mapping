@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunar Hazard Mapper: landing on the Moon's south pole</title>
+<meta name="description" content="Pick a landing area at the Moon's south pole, see how each site was scored, and watch an Apollo lander fly down to it over real NASA terrain.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body data-screen="choose">
+<canvas id="view" aria-label="3D view of the lunar surface"></canvas>
+<div id="pins" aria-hidden="true"></div>
+
+<aside id="sheet" aria-label="Landing sites">
+  <h1>Where should we land?</h1>
+  <label class="field" for="area">Landing area
+    <select id="area"></select>
+  </label>
+  <p id="about"></p>
+  <ol id="sites"></ol>
+  <p id="ruledOut" hidden></p>
+  <details id="how">
+    <summary>How the risk score works</summary>
+    <div id="howText"></div>
+  </details>
+  <p class="credit">Terrain: NASA LOLA elevation maps. Nothing is stretched or made taller. Sunlight is set higher than the real polar Sun so you can see the ground. <a href="https://github.com/ElieWoodward/lunar-hazard-mapping">Code and method</a></p>
+</aside>
+
+<section id="flight" aria-label="Descent" hidden>
+  <div class="top">
+    <button id="back" type="button">Back to sites</button>
+    <p id="flightName"></p>
+  </div>
+  <div id="graphs">
+    <figure><figcaption>Height above site</figcaption><canvas id="gPath"></canvas></figure>
+    <figure><figcaption>Speed</figcaption><canvas id="gSpeed"></canvas></figure>
+    <figure><figcaption>Fuel</figcaption><canvas id="gFuel"></canvas></figure>
+  </div>
+  <div id="dash">
+  <div id="numbers">
+  <dl id="readout">
+    <div><dt>Height</dt><dd id="rH"></dd></div>
+    <div><dt>Falling</dt><dd id="rV"></dd></div>
+    <div><dt>Forward</dt><dd id="rF"></dd></div>
+    <div><dt>Fuel left</dt><dd id="rP"></dd></div>
+    <div><dt>To landing site</dt><dd id="rD"></dd></div>
+  </dl>
+  <p id="phase" role="status"></p>
+  </div>
+  <div id="controls">
+    <button id="play" type="button">Pause</button>
+    <div id="track">
+      <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Time in the descent">
+      <div id="ticks"></div>
+    </div>
+    <output id="clock">0:00</output>
+    <label>Speed
+      <select id="rate">
+        <option value="auto" selected>Auto</option><option value="1">Real time</option><option value="2">2x</option>
+        <option value="5">5x</option><option value="10">10x</option><option value="30">30x</option>
+      </select>
+    </label>
+    <label>Camera
+      <select id="camera">
+        <option value="chase">Follow</option><option value="window">From the lander</option>
+        <option value="ground">From the landing site</option><option value="free">Free</option>
+      </select>
+    </label>
+  </div>
+  </div>
+</section>
+
+<button id="mission" type="button" aria-pressed="false">Mission control view</button>
+<div id="legend" hidden></div>
+<figure id="pole" aria-hidden="true"><div id="poleMap"></div><figcaption><b id="poleName"></b><span>Click a square to go to that area</span></figcaption></figure>
+<div id="wait" role="status"><p id="waitText">Loading the Moon</p><progress id="bar" max="1" value="0"></progress></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

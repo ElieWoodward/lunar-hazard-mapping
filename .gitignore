@@ -1,4 +1,4 @@
-data/
+/data/
 __pycache__/
 # keep only the trained networks the final detector uses
 models/*

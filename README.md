@@ -140,9 +140,11 @@ The risk score runs from 0 (best) to 100: ground slope (up to 40), distance to b
 |---|---|---|---|---|---|
 | 1 | 8.4 (Low) | -89.6293° | 232.628° | 1.3° | 225 m |
 | 2 | 12.7 (Low) | -89.5661° | 244.677° | 2.0° | 200 m |
-| 3 | 12.9 (Low) | -89.5496° | 240.756° | 1.3° | 170 m |
-| 4 | 13.3 (Low) | -89.4668° | 202.214° | 1.7° | 185 m |
-| 5 | 14.3 (Low) | -89.6159° | 243.550° | 2.0° | 189 m |
+| 3 | 13.3 (Low) | -89.4668° | 202.214° | 1.7° | 185 m |
+| 4 | 16.1 (Low) | -89.4525° | 236.772° | 2.6° | 188 m |
+| 5 | 19.7 (Low) | -89.4522° | 213.559° | 1.4° | 136 m |
+
+Sites have to be at least 3 km apart. With the first limit of 1 km, the five picks often landed on the same patch of ground, which isn't much of a choice.
 
 Site 1 is about 120 m from the slope-only pick, which scores 22.8. The safest spot inside a big steep crater scores 39.3 (Medium). A 100 m zone fits on 5.84% of the map.
 
@@ -173,9 +175,27 @@ Other checks: a circular orbit with the engine off stays at the same height for 
 
 At landing site 1, the Apollo lander touches down after 11:51 at 0.9 m/s with 583 kg of fuel left, enough to hover for about 139 s. Checked against NASA's elevation map, none of 72 possible arrival directions hits terrain.
 
-![Descent to site 1](<figures/Descent to Site 1.png>)
+![Descent to site 1](<figures/Site 01 - Descent to Site 1.png>)
+
+### More landing areas
+The same code runs on any 5 m map in NASA's south pole collection, and 26 of them are done. Best site risk ranges from 0.9 to 13.5, and every area has five sites, all Low risk except one Medium at Shackleton Rim. The scores don't include sunlight, so a low score doesn't mean a good place for a solar-powered base. The first two new ones:
+
+| Area | Best risk | Latitude | Longitude (east) | Craters found |
+|---|---|---|---|---|
+| Shackleton Rim (Site04) | 9.6 (Low) | -89.6313° | 229.861° | 460 |
+| Malapert Massif (Site23) | 13.5 (Low) | -86.3133° | 0.037° | 1,229 |
+
+Shackleton Rim overlaps Site01 on a strip of about 5 by 10 km, so the crater detector saw that ground twice, in two separate runs. Of the craters 150 m or wider, 109 of Site01's 110 turned up in the Site04 run, and 105 of Site04's 106 turned up in the Site01 run. For craters 40-80 m wide only about two thirds matched. This checks that the detector is consistent, not that it is correct.
+
+At Shackleton Rim, two of the best-scoring spots were on the floor of Shackleton crater, more than 3 km below the rim. All 72 arrival directions flew into the crater wall. Spots like that are now ruled out, and the ranking moves on to the next one. A steeper descent path might reach them, but the simulator doesn't try one.
+
+### 3D viewer
+`docs/` is a web page for exploring the results. Pick a landing area, see how each of its five sites was scored, and watch the simulated descent over the real terrain. Mission control view adds the hazard colors, crater circles and flight graphs. A blue line marks the edge of the selected area, and a small map shows where all 26 areas are around the south pole.
+
+The terrain isn't stretched. The Sun is set 9° above the horizon, higher than it ever gets at the pole, and its direction is chosen to light the landing sites.
 
 ## Limitations
+- The viewer's lander is a simple shape for scale, not a detailed model.
 - The descent simulation is a perfect flight: no navigation errors, sensor noise, or steering delays, and all the fuel counts as usable. A real mission would need more margin.
 - Boulders and other hazards under roughly 50 m don't show up in 5 m data.
 - Craters under about 80 m haven't been scored, and a third of those between 80 and 120 m are missed.
@@ -253,6 +273,14 @@ Apollo 11 data for the descent check:
 9. Fly the descent to a landing site (no GPU needed). Use `--site 2` and so on for the others:
 ```
    python descent_sim.py
+```
+10. Add another landing area. Put its `_surf.tif` map from https://pgda.gsfc.nasa.gov/products/78 in `data/`, then find its craters (needs the GPU), rank its sites, fly the descents and add it to the 3D viewer with one command. `--all` does every map in `data/` that isn't done yet:
+```
+   python add_site.py Site04
+```
+11. Open the 3D viewer in your browser:
+```
+   python view.py
 ```
 
 ## Roadmap

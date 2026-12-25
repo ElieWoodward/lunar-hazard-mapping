@@ -1,6 +1,7 @@
 """Fly a lander from lunar orbit down to a landing site, tracking height, speed and fuel.
 
-Run:  python descent_sim.py            (flies the Apollo 11 lander to site 1 from hazard_map.py)
+Run:  python descent_sim.py --area Site01 --site 1
+(flies the Apollo 11 lander to one of the landing sites picked by hazard_map.py)
 
 The physics is a point mass moving in a vertical plane around a round Moon:
   - gravity gets weaker with height (GM / r^2)
@@ -77,6 +78,7 @@ def euler(s, dt, *a):
     return s + dt * rates(s, *a)
 
 
+_regional = {}
 SITE_H = 0.0     # landing site height above the Moon's average radius, set in main()
 
 
@@ -169,21 +171,25 @@ def best_approach(path, lat, lon):
     """Try 72 directions and keep the one that stays highest above the terrain, for its height."""
     import rasterio
     from projection import latlon_to_xy
-    with rasterio.open("data/LDEM_80S_20MPP_ADJ.tiff") as src:
-        k = 4                                    # 80 m steps are plenty for this
-        z = src.read(1, out_shape=(src.height // k, src.width // k))
-        left, top, pix = src.bounds.left, src.bounds.top, 20 * k
+    if not _regional:                            # slow to read, so keep it for the next landing
+        with rasterio.open("data/LDEM_80S_20MPP_ADJ.tiff") as src:
+            k = 4                                # 80 m steps are plenty for this
+            _regional.update(z=src.read(1, out_shape=(src.height // k, src.width // k)),
+                             left=src.bounds.left, top=src.bounds.top, pix=20 * k)
+    z, left, top, pix = (_regional[n] for n in ("z", "left", "top", "pix"))
     to_go = path["x"].iloc[-1] - path["x"].to_numpy()
     use = (to_go > 300) & (to_go < 280000)
     out = []
     for bearing in range(0, 360, 5):
         la, lo = track(lat, lon, bearing, to_go[use])
         x, y = latlon_to_xy(la, lo)
-        col, row = ((x - left) / pix).astype(int), ((top - y) / pix).astype(int)
-        ground = z[row, col] - SITE_H
+        col, row = np.floor((x - left) / pix).astype(int), np.floor((top - y) / pix).astype(int)
+        on_map = (row >= 0) & (row < z.shape[0]) & (col >= 0) & (col < z.shape[1])
+        ground = np.full(len(x), np.nan)         # off the map we don't know the ground height
+        ground[on_map] = z[row[on_map], col[on_map]] - SITE_H
         gap = path["h"].to_numpy()[use] - ground
-        i = gap.argmin()
-        out.append((np.min(gap / path["h"].to_numpy()[use]), bearing, gap[i], to_go[use][i], ground))
+        i = np.nanargmin(gap)
+        out.append((np.nanmin(gap / path["h"].to_numpy()[use]), bearing, gap[i], to_go[use][i], ground))
     best = max(out, key=lambda o: o[0])
     bad = sum(o[2] <= 0 for o in out)
     return best, to_go[use], bad
@@ -279,24 +285,35 @@ def draw(path, ev, to_go, ground, bearing, name, out):
     plt.tight_layout()
     plt.savefig(out, dpi=85)
     print("Saved", out)
+    plt.close(fig)
 
 
-def main():
-    global SITE_H, PROP
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--site", type=int, default=1, help="row of results/site01_landing_sites.csv")
-    args = ap.parse_args()
-    site = pd.read_csv("results/site01_landing_sites.csv").set_index("site").loc[args.site]
-    lander, PROP = APOLLO, APOLLO.propellant
-
+def apollo_check():
+    """Fly Apollo 11's own landing and compare with NASA's plan."""
+    global SITE_H
+    SITE_H = 0.0
     print("== Checking against Apollo 11 ==")
-    path, ev = fly(lander)
-    dv = checks(lander, path, ev)
-    table = compare(lander, path, ev, dv)
+    path, ev = fly(APOLLO)
+    dv = checks(APOLLO, path, ev)
+    table = compare(APOLLO, path, ev, dv)
     print(table.to_string(index=False))
     table.to_csv("results/apollo_check.csv", index=False)
 
-    print(f"\n== Landing at site {args.site}: {-site.lat:.4f} S, {site.lon_east:.3f} E ==")
+
+def blocked_directions(lat, lon, elevation_m, lander=APOLLO):
+    """How many of the 72 directions would fly into terrain on the way to this spot."""
+    global SITE_H
+    SITE_H = float(elevation_m)
+    path, _ = fly(lander)
+    return best_approach(path, lat, lon)[2]
+
+
+def land(area, n, lander=APOLLO, plot=True):
+    """Fly to landing site n of an area. Returns everything the 3D viewer needs."""
+    global SITE_H, PROP
+    site = pd.read_csv(area.sites).set_index("site").loc[n]
+    PROP = lander.propellant
+    print(f"\n== {area.id} site {n}: {-site.lat:.4f} S, {site.lon_east:.3f} E ==")
     SITE_H = float(site.elevation_m)
     path, ev = fly(lander)
     show = ev.assign(time=ev["t"].map(clock), fuel_left_kg=ev["mass"] - (lander.mass - PROP),
@@ -308,9 +325,22 @@ def main():
     (ratio, bearing, gap, where, ground), to_go, bad = best_approach(path, site.lat, site.lon_east)
     print(f"Best direction to arrive from: bearing {bearing} deg. Tightest spot: {gap:.0f} m above the ground, "
           f"{where / 1000:.1f} km out. {bad} of 72 directions would hit terrain.")
-    path.round(3).iloc[::10].to_csv(f"results/descent_site{args.site}.csv", index=False)
-    draw(path, ev, to_go, ground, bearing, f"{lander.name} to site {args.site}",
-         f"figures/Descent to Site {args.site}.png")
+    path.round(3).iloc[::10].to_csv(area.descent_csv(n), index=False)
+    if plot:
+        draw(path, ev, to_go, ground, bearing, f"{lander.name} to {area.name}, site {n}",
+             f"figures/{area.label} - Descent to Site {n}.png")
+    return {"path": path, "events": show, "bearing": bearing, "hover_s": hover, "min_gap_m": gap,
+            "bad_directions": bad, "site": site}
+
+
+def main():
+    from areas import Area
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--area", default="Site01")
+    ap.add_argument("--site", type=int, default=1, help="which of the area's ranked landing sites")
+    args = ap.parse_args()
+    apollo_check()
+    land(Area(args.area), args.site)
 
 
 if __name__ == "__main__":
